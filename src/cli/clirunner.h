@@ -2,6 +2,7 @@
 
 #include "clioptions.h"
 #include <QObject>
+#include <QJsonObject>
 #include <memory>
 
 namespace Ripes {
@@ -31,6 +32,7 @@ private:
 
   /// Prints requested telemetry to the console/output file.
   int postRun();
+  int fail(QJsonObject result);
   void info(QString msg, bool alwaysPrint = false, bool header = false,
             const QString &prefix = "INFO") const;
   void error(const QString &msg);
