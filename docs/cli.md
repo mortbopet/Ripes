@@ -37,7 +37,24 @@ See `./Ripes --help` for further information.
 |  --ipc               |  Report instructions per cycle (IPC) |
 |  --pipeline          |  Report pipeline state |
 |  --regs              |  Report register values |
+|  --memdump <symbol[:words]> | Report consecutive 32-bit words at a symbol after execution. Repeatable. |
 |  --runinfo           |  Report simulation information in output (processor configuration, input file, ...) |
 |   --reginit <[rid:v]>|     Comma-separated list of register initialization values. The register value may be specified in signed, hex, or boolean notation. Format: `<register idx>=<value>,<register idx>=<value>` |
+
+## Memory reports
+
+Repeat `--memdump` to read memory at named symbols after execution. For example,
+`--memdump result --memdump values:2` reads one word at `result` and two at
+`values`. Each word is four bytes, including on RV64 models.
+
+JSON output includes a `mem` object whose values are arrays of unsigned decimal
+strings. A 32-bit word containing -8 is reported as `"4294967288"`. An absent
+symbol or a range that would cross the ISA's address limit is reported as
+`null`. Consumers can distinguish these from a word containing zero.
+
+Word counts range from 1 to 65536. Duplicate symbols and malformed counts are
+rejected before execution. Memory reads use `readMemConst`, so reporting does
+not modify the simulated state or cause extra cache accesses. `--memdump`
+enables the memory report without requiring `--all`.
 
 
