@@ -7,6 +7,8 @@
 #include <QCommandLineParser>
 #include <optional>
 #include <set>
+#include <cstdint>
+#include <vector>
 
 namespace Ripes {
 
@@ -20,6 +22,7 @@ struct CLIModeOptions {
   bool jsonOutput = false;
   int timeout = 0;
   RegisterInitialization regInit;
+  std::vector<std::pair<QString, std::vector<uint32_t>>> dataInit;
 
   // Optional L1 instruction/data cache configurations. When set, the
   // corresponding cache is simulated during the run (mirroring the GUI cache

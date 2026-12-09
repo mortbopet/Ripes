@@ -25,6 +25,7 @@ public:
 private:
   /// Process the provided source file (assembling, compiling, loading, ...)
   int processInput();
+  int applyDataInit();
 
   /// Runs the processor model until the program is finished.
   int runModel();

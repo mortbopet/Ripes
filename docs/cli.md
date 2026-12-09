@@ -37,7 +37,25 @@ See `./Ripes --help` for further information.
 |  --ipc               |  Report instructions per cycle (IPC) |
 |  --pipeline          |  Report pipeline state |
 |  --regs              |  Report register values |
+|  --datainit <symbol=values> | Initialize consecutive 32-bit memory words before execution. Repeatable. |
 |  --runinfo           |  Report simulation information in output (processor configuration, input file, ...) |
 |   --reginit <[rid:v]>|     Comma-separated list of register initialization values. The register value may be specified in signed, hex, or boolean notation. Format: `<register idx>=<value>,<register idx>=<value>` |
+
+## Initial memory values
+
+Use `--datainit input=7,-8,0xff,0b10` to replace four consecutive 32-bit words
+at the symbol `input` after loading the program and before execution. The
+word size is four bytes on both RV32 and RV64. Repeat the option for different
+symbols. The source file remains unchanged.
+
+Decimal values range from -2147483648 to 4294967295. Hex and binary values
+describe unsigned 32-bit words. Empty, malformed and overflowing values are
+rejected, as are repeated symbols and requests longer than 65536 words.
+Unknown symbols and ranges crossing the ISA's address limit stop execution
+with an error. All requested symbol ranges are validated before any writes.
+
+Combinational memory reads are refreshed after initialization, so a load in
+the first instruction sees the supplied value. With no `--datainit` option,
+the program uses its original initial data.
 
 

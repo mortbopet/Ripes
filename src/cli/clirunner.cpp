@@ -11,6 +11,8 @@
 
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QMap>
+#include <limits>
 
 namespace Ripes {
 
@@ -124,12 +126,47 @@ int CLIRunner::run() {
   if (processInput())
     return 1;
 
+  if (applyDataInit())
+    return 1;
+
   if (runModel())
     return 1;
 
   if (postRun())
     return 1;
 
+  return 0;
+}
+
+int CLIRunner::applyDataInit() {
+  if (m_options.dataInit.empty())
+    return 0;
+  const auto program = ProcessorHandler::getProgram();
+  if (!program) {
+    error("No loaded program for --datainit");
+    return 1;
+  }
+  QMap<QString, AInt> symbols;
+  for (const auto &[address, symbol] : program->symbols)
+    symbols[symbol.v] = address;
+  const auto maxAddress = ProcessorHandler::currentISA()->bytes() == 4
+                              ? uint64_t{0xffffffff}
+                              : std::numeric_limits<uint64_t>::max();
+  for (const auto &[name, words] : m_options.dataInit) {
+    if (!symbols.contains(name) ||
+        symbols[name] > maxAddress - (uint64_t{words.size()} * 4 - 1)) {
+      error("Unknown symbol or overflowing memory range (--datainit): " + name);
+      return 1;
+    }
+  }
+  for (const auto &[name, words] : m_options.dataInit)
+    for (size_t i = 0; i < words.size(); ++i)
+      ProcessorHandler::getMemory().writeMem(symbols[name] + i * 4, words[i], 4);
+
+  // Refresh combinational reads before the first clock. Otherwise a program
+  // beginning with a load can consume the value propagated before injection.
+  if (auto *design = dynamic_cast<vsrtl::SimDesign *>(ProcessorHandler::getProcessorNonConst()))
+    design->propagate();
   return 0;
 }
 
