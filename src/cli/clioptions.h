@@ -19,6 +19,7 @@ struct CLIModeOptions {
   QString outputFile = "";
   bool jsonOutput = false;
   int timeout = 0;
+  uint64_t maxCycles = 0;
   RegisterInitialization regInit;
 
   // Optional L1 instruction/data cache configurations. When set, the

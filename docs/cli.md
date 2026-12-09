@@ -27,6 +27,7 @@ See `./Ripes --help` for further information.
 |  --proc <proc>       |  Processor model (see `./Ripes --help` for options). |
 |  --isaexts <isaexts> |  ISA extensions to enable (comma separated). |
 |  --timeout <timeout> |  Simulation timeout in milliseconds. If simulation does not finish within the specified time, it will be aborted. |
+|  --max-cycles <cycles> | Stop at an absolute simulated cycle count. Zero, the default, disables the limit. |
 |  -v                  |  Verbose output and runtime status information. |
 |  --output <output>   |  Report output file. If not set, report is printed to stdout. |
 |  --json              |  JSON-formatted report. |
@@ -39,5 +40,21 @@ See `./Ripes --help` for further information.
 |  --regs              |  Report register values |
 |  --runinfo           |  Report simulation information in output (processor configuration, input file, ...) |
 |   --reginit <[rid:v]>|     Comma-separated list of register initialization values. The register value may be specified in signed, hex, or boolean notation. Format: `<register idx>=<value>,<register idx>=<value>` |
+
+## Bounded execution
+
+`--max-cycles 1000` stops at simulated cycle 1000 even if the program has not
+finished. The limit is checked before clocking and does not depend on host
+speed. `--timeout` remains available as an elapsed-time safety limit.
+
+A cycle-limited run returns its requested telemetry and exits successfully.
+With JSON output and a nonzero limit, `run.reason` is `max_cycles` when the
+limit stops execution, `finished` when the program finishes first, or `stopped`
+when another condition stops it, such as an unsupported syscall.
+`run.cycles` records the simulated cycle count. Inspect the reason before
+treating the telemetry as a completed program's result.
+
+This bounds cycles, which can contain stalls or more than one instruction.
+Each CLI invocation starts a new simulation.
 
 
