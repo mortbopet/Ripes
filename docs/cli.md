@@ -43,19 +43,6 @@ See `./Ripes --help` for further information.
 
 ## Initial memory values
 
-Use `--datainit input=7,-8,0xff,0b10` to replace four consecutive 32-bit words
-at the symbol `input` after loading the program and before execution. The
-word size is four bytes on both RV32 and RV64. Repeat the option for different
-symbols. The source file remains unchanged.
-
-Decimal values range from -2147483648 to 4294967295. Hex and binary values
-describe unsigned 32-bit words. Empty, malformed and overflowing values are
-rejected, as are repeated symbols and requests longer than 65536 words.
-Unknown symbols and ranges crossing the ISA's address limit stop execution
-with an error. All requested symbol ranges are validated before any writes.
-
-Combinational memory reads are refreshed after initialization, so a load in
-the first instruction sees the supplied value. With no `--datainit` option,
-the program uses its original initial data.
-
-
+`--datainit input=7,-8,0xff` writes three 32-bit words at `input` before
+execution, so the same program can be run on different inputs. Repeat the
+option for other symbols.

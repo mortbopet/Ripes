@@ -161,11 +161,13 @@ int CLIRunner::applyDataInit() {
   }
   for (const auto &[name, words] : m_options.dataInit)
     for (size_t i = 0; i < words.size(); ++i)
-      ProcessorHandler::getMemory().writeMem(symbols[name] + i * 4, words[i], 4);
+      ProcessorHandler::getMemory().writeMem(symbols[name] + i * 4, words[i],
+                                             4);
 
   // Refresh combinational reads before the first clock. Otherwise a program
   // beginning with a load can consume the value propagated before injection.
-  if (auto *design = dynamic_cast<vsrtl::SimDesign *>(ProcessorHandler::getProcessorNonConst()))
+  if (auto *design = dynamic_cast<vsrtl::SimDesign *>(
+          ProcessorHandler::getProcessorNonConst()))
     design->propagate();
   return 0;
 }

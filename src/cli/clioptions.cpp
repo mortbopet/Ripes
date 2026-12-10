@@ -8,9 +8,9 @@
 #include <QJsonObject>
 #include <QMetaEnum>
 
+#include <QRegularExpression>
 #include <sstream>
 #include <string>
-#include <QRegularExpression>
 
 #include "STLExtras.h"
 
@@ -134,9 +134,10 @@ void addCLIOptions(QCommandLineParser &parser, Ripes::CLIModeOptions &options) {
 
   parser.addOption(QCommandLineOption("all", "Enable all report options."));
   parser.addOption(QCommandLineOption(
-      "datainit", "Initialize consecutive 32-bit words at a symbol before "
-                  "execution. Format: symbol=value[,value...]. Values may be "
-                  "signed decimal, hex or binary. Repeatable.",
+      "datainit",
+      "Initialize consecutive 32-bit words at a symbol before "
+      "execution. Format: symbol=value[,value...]. Values may be "
+      "signed decimal, hex or binary. Repeatable.",
       "symbol=values"));
 
   // telemetry reporting
@@ -253,7 +254,8 @@ bool parseCLIOptions(QCommandLineParser &parser, QString &errorMessage,
 
   options.outputFile = parser.value("output");
   std::set<QString> initializedSymbols;
-  const QRegularExpression number("^(?:-?[0-9]+|0[xX][0-9a-fA-F]+|0[bB][01]+)$");
+  const QRegularExpression number(
+      "^(?:-?[0-9]+|0[xX][0-9a-fA-F]+|0[bB][01]+)$");
   for (const auto &spec : parser.values("datainit")) {
     const int equals = spec.indexOf('=');
     const auto name = spec.left(equals);

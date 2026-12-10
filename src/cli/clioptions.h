@@ -5,9 +5,9 @@
 #include "processorregistry.h"
 #include "telemetry.h"
 #include <QCommandLineParser>
+#include <cstdint>
 #include <optional>
 #include <set>
-#include <cstdint>
 #include <vector>
 
 namespace Ripes {
