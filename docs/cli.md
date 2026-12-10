@@ -37,7 +37,12 @@ See `./Ripes --help` for further information.
 |  --ipc               |  Report instructions per cycle (IPC) |
 |  --pipeline          |  Report pipeline state |
 |  --regs              |  Report register values |
+|  --datainit <symbol=values> | Initialize consecutive 32-bit memory words before execution. Repeatable. |
 |  --runinfo           |  Report simulation information in output (processor configuration, input file, ...) |
 |   --reginit <[rid:v]>|     Comma-separated list of register initialization values. The register value may be specified in signed, hex, or boolean notation. Format: `<register idx>=<value>,<register idx>=<value>` |
 
+## Initial memory values
 
+`--datainit input=7,-8,0xff` writes three 32-bit words at `input` before
+execution, so the same program can be run on different inputs. Repeat the
+option for other symbols.

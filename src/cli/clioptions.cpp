@@ -8,6 +8,7 @@
 #include <QJsonObject>
 #include <QMetaEnum>
 
+#include <QRegularExpression>
 #include <sstream>
 #include <string>
 
@@ -132,6 +133,12 @@ void addCLIOptions(QCommandLineParser &parser, Ripes::CLIModeOptions &options) {
   parser.addOption(QCommandLineOption("json", "JSON-formatted report."));
 
   parser.addOption(QCommandLineOption("all", "Enable all report options."));
+  parser.addOption(QCommandLineOption(
+      "datainit",
+      "Initialize consecutive 32-bit words at a symbol before "
+      "execution. Format: symbol=value[,value...]. Values may be "
+      "signed decimal, hex or binary. Repeatable.",
+      "symbol=values"));
 
   // telemetry reporting
   options.telemetry.push_back(std::make_shared<CyclesTelemetry>());
@@ -246,6 +253,44 @@ bool parseCLIOptions(QCommandLineParser &parser, QString &errorMessage,
   }
 
   options.outputFile = parser.value("output");
+  std::set<QString> initializedSymbols;
+  const QRegularExpression number(
+      "^(?:-?[0-9]+|0[xX][0-9a-fA-F]+|0[bB][01]+)$");
+  for (const auto &spec : parser.values("datainit")) {
+    const int equals = spec.indexOf('=');
+    const auto name = spec.left(equals);
+    if (equals <= 0 || !initializedSymbols.insert(name).second) {
+      errorMessage = "Invalid or repeated --datainit symbol: " + spec;
+      return false;
+    }
+    std::vector<uint32_t> values;
+    for (auto value : spec.mid(equals + 1).split(',')) {
+      value = value.trimmed();
+      bool ok = false;
+      uint32_t word = 0;
+      if (number.match(value).hasMatch()) {
+        if (value.startsWith('-')) {
+          word = uint32_t(value.toInt(&ok, 10));
+        } else {
+          int base = 10;
+          if (value.startsWith("0x", Qt::CaseInsensitive)) {
+            base = 16;
+            value.remove(0, 2);
+          } else if (value.startsWith("0b", Qt::CaseInsensitive)) {
+            base = 2;
+            value.remove(0, 2);
+          }
+          word = value.toUInt(&ok, base);
+        }
+      }
+      if (!ok || values.size() >= 65536) {
+        errorMessage = "Invalid or excessive --datainit values: " + spec;
+        return false;
+      }
+      values.push_back(word);
+    }
+    options.dataInit.emplace_back(name, std::move(values));
+  }
 
   // Configure L1 cache simulation from either a named preset or a JSON spec.
   if (parser.isSet("cache-preset") && parser.isSet("cache-config")) {
