@@ -42,21 +42,6 @@ See `./Ripes --help` for further information.
 
 ## JSON outcomes
 
-With `--json`, a successful result includes `"status": "ok"` alongside the
-requested telemetry. Input-loading failures, assembly errors, compilation
-failures and wall-clock timeouts also produce a JSON result and return exit
-code 1. Assembly errors include an `errors` array with `message` and a one-based
-`line`, or `null` when the assembler has no source location. LF, CRLF and CR
-line endings are counted as source lines.
-
-The other statuses are `input_error`, `compile_error` and `timeout`. Input
-errors include a `kind`; timeouts include `timeout_ms`. Diagnostics and verbose
-progress use stderr in JSON mode. Program console output is still emitted to
-stdout, so use `--output result.json` to keep the report separate from it.
-
-Command-line parsing happens before the runner and retains its existing error
-behavior. An unwritable output path cannot receive a report. Callers should
-check the process result and require a readable JSON report rather than treating
-a missing report as a program answer.
-
-
+With `--json`, failed runs also write a report and exit with code 1. Its
+`status` is `ok`, `input_error`, `assembly_error`, `compile_error` or `timeout`.
+Assembly errors list their source line.

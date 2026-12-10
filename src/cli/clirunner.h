@@ -1,8 +1,8 @@
 #pragma once
 
 #include "clioptions.h"
-#include <QObject>
 #include <QJsonObject>
+#include <QObject>
 #include <memory>
 
 namespace Ripes {

@@ -9,9 +9,9 @@
 #include "syscall/systemio.h"
 #include "telemetry.h"
 
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QJsonArray>
 
 namespace Ripes {
 
@@ -161,9 +161,10 @@ int CLIRunner::processInput() {
       QJsonArray errors;
       for (const auto &err : res.errors) {
         QJsonObject diagnostic{{"message", err.errorMessage()}};
-        diagnostic["line"] = err.isKnownSourceLine()
-                                 ? QJsonValue(static_cast<qint64>(err.sourceLine() + 1))
-                                 : QJsonValue::Null;
+        diagnostic["line"] =
+            err.isKnownSourceLine()
+                ? QJsonValue(static_cast<qint64>(err.sourceLine() + 1))
+                : QJsonValue::Null;
         errors.append(diagnostic);
         info(err.errorMessage(), true);
       }
@@ -177,7 +178,8 @@ int CLIRunner::processInput() {
     QString err = loadFlatBinaryFile(p, m_options.src, 0, 0);
     if (!err.isEmpty()) {
       error(err);
-      return fail({{"status", "input_error"}, {"kind", "binary_load_failed"},
+      return fail({{"status", "input_error"},
+                   {"kind", "binary_load_failed"},
                    {"message", err}});
     }
     ProcessorHandler::loadProgram(std::make_shared<Program>(p));
@@ -198,7 +200,8 @@ int CLIRunner::processInput() {
         file); // Checking the validity of the ELF file.
     if (!info.valid) {
       error(info.errorMessage);
-      return fail({{"status", "input_error"}, {"kind", "invalid_elf"},
+      return fail({{"status", "input_error"},
+                   {"kind", "invalid_elf"},
                    {"message", info.errorMessage}});
     }
     if (!loadElfFile(p, file)) {
@@ -216,7 +219,8 @@ int CLIRunner::processInput() {
     info("Loading C file '" + m_options.src + "'");
     if (!CCManager::get().hasValidCC()) {
       error("No C compiler set.");
-      return fail({{"status", "input_error"}, {"kind", "compiler_unavailable"}});
+      return fail(
+          {{"status", "input_error"}, {"kind", "compiler_unavailable"}});
     }
     QFile file(m_options.src);
     if (!file.open(QIODevice::ReadOnly)) {
@@ -233,9 +237,11 @@ int CLIRunner::processInput() {
       m_options.srcType = SourceType::ExternalELF;
       result = processInput();
     } else {
-      const auto message = res.aborted ? QString("Compilation aborted") : CCManager::getError();
+      const auto message =
+          res.aborted ? QString("Compilation aborted") : CCManager::getError();
       error(message);
-      result = fail({{"status", "compile_error"}, {"message", message},
+      result = fail({{"status", "compile_error"},
+                     {"message", message},
                      {"aborted", res.aborted}});
     }
     res.clean();

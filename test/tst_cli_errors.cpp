@@ -1,10 +1,10 @@
-#include <QtTest/QTest>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QProcess>
 #include <QTemporaryDir>
+#include <QtTest/QTest>
 
 class tst_CLIErrors : public QObject {
   Q_OBJECT
@@ -20,8 +20,9 @@ class tst_CLIErrors : public QObject {
       input.close();
     }
     const auto output = directory.filePath("report.json");
-    QStringList arguments{"--mode", "cli", "--t", type, "--src", input.fileName(),
-                          "--proc", "RV32_SS", "--json", "--timeout", "20", "-v"};
+    QStringList arguments{
+        "--mode", "cli",     "--t",    type,        "--src", input.fileName(),
+        "--proc", "RV32_SS", "--json", "--timeout", "20",    "-v"};
     if (toFile)
       arguments << "--output" << output;
     QProcess process;
@@ -62,7 +63,8 @@ class tst_CLIErrors : public QObject {
 
 private slots:
   void assemblerLocationsAndOutputDestinations() {
-    for (const auto &ending : {QByteArray("\n"), QByteArray("\r\n"), QByteArray("\r")}) {
+    for (const auto &ending :
+         {QByteArray("\n"), QByteArray("\r\n"), QByteArray("\r")}) {
       auto source = QByteArray(".text\n\naddi a0,a1\n");
       source.replace("\n", ending);
       for (const bool toFile : {false, true})
@@ -75,7 +77,9 @@ private slots:
     check({}, "input_error", false, true);
   }
 
-  void invalidElf() { check("not an ELF file", "input_error", true, false, "elf"); }
+  void invalidElf() {
+    check("not an ELF file", "input_error", true, false, "elf");
+  }
   void wallClockTimeout() { check("loop: j loop\n", "timeout", true); }
   void successfulRun() { check("li a7,93\necall\n", "ok", true); }
 };
