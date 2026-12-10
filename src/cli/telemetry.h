@@ -1,15 +1,15 @@
 #pragma once
 
-#include <QTextStream>
 #include <QMap>
+#include <QTextStream>
 
 #include "cachesim/cachesim.h"
 #include "pipelinediagrammodel.h"
 #include "processorhandler.h"
 #include "radix.h"
 
-#include <memory>
 #include <limits>
+#include <memory>
 #include <vector>
 
 namespace Ripes {
@@ -170,8 +170,9 @@ public:
       }
       QVariantList values;
       for (unsigned i = 0; i < words; ++i)
-        values.append(QString::number(ProcessorHandler::getMemory().readMemConst(
-            symbols[name] + uint64_t{i} * 4, 4)));
+        values.append(
+            QString::number(ProcessorHandler::getMemory().readMemConst(
+                symbols[name] + uint64_t{i} * 4, 4)));
       result[name] = values;
     }
     return result;

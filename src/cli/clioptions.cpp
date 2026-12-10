@@ -8,8 +8,8 @@
 #include <QJsonObject>
 #include <QMetaEnum>
 
-#include <sstream>
 #include <algorithm>
+#include <sstream>
 #include <string>
 
 #include "STLExtras.h"
@@ -134,9 +134,10 @@ void addCLIOptions(QCommandLineParser &parser, Ripes::CLIModeOptions &options) {
 
   parser.addOption(QCommandLineOption("all", "Enable all report options."));
   parser.addOption(QCommandLineOption(
-      "memdump", "Report consecutive 32-bit words at a symbol after execution. "
-                 "Format: symbol[:words], with 1 word by default and at most "
-                 "65536 words per request. Repeatable. Implies --mem.",
+      "memdump",
+      "Report consecutive 32-bit words at a symbol after execution. "
+      "Format: symbol[:words], with 1 word by default and at most "
+      "65536 words per request. Repeatable. Implies --mem.",
       "symbol[:words]"));
 
   // telemetry reporting
@@ -393,8 +394,9 @@ bool parseCLIOptions(QCommandLineParser &parser, QString &errorMessage,
   }
 
   if (parser.isSet("memdump")) {
-    const auto memory = std::find_if(options.telemetry.begin(), options.telemetry.end(),
-                                    [](const auto &t) { return t->key() == "mem"; });
+    const auto memory =
+        std::find_if(options.telemetry.begin(), options.telemetry.end(),
+                     [](const auto &t) { return t->key() == "mem"; });
     auto *report = dynamic_cast<MemoryTelemetry *>(memory->get());
     std::set<QString> names;
     for (const auto &spec : parser.values("memdump")) {
