@@ -37,7 +37,11 @@ See `./Ripes --help` for further information.
 |  --ipc               |  Report instructions per cycle (IPC) |
 |  --pipeline          |  Report pipeline state |
 |  --regs              |  Report register values |
+|  --memdump <symbol[:words]> | Report consecutive 32-bit words at a symbol after execution. Repeatable. |
 |  --runinfo           |  Report simulation information in output (processor configuration, input file, ...) |
 |   --reginit <[rid:v]>|     Comma-separated list of register initialization values. The register value may be specified in signed, hex, or boolean notation. Format: `<register idx>=<value>,<register idx>=<value>` |
 
+## Memory reports
 
+`--memdump result --memdump values:4` reports one 32-bit word at `result` and
+four at `values` after execution. A missing symbol is reported as `null`.

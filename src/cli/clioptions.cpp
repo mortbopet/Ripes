@@ -8,6 +8,7 @@
 #include <QJsonObject>
 #include <QMetaEnum>
 
+#include <algorithm>
 #include <sstream>
 #include <string>
 
@@ -132,9 +133,16 @@ void addCLIOptions(QCommandLineParser &parser, Ripes::CLIModeOptions &options) {
   parser.addOption(QCommandLineOption("json", "JSON-formatted report."));
 
   parser.addOption(QCommandLineOption("all", "Enable all report options."));
+  parser.addOption(QCommandLineOption(
+      "memdump",
+      "Report consecutive 32-bit words at a symbol after execution. "
+      "Format: symbol[:words], with 1 word by default and at most "
+      "65536 words per request. Repeatable. Implies --mem.",
+      "symbol[:words]"));
 
   // telemetry reporting
   options.telemetry.push_back(std::make_shared<CyclesTelemetry>());
+  options.telemetry.push_back(std::make_shared<MemoryTelemetry>());
   options.telemetry.push_back(std::make_shared<InstrsRetiredTelemetry>());
   options.telemetry.push_back(std::make_shared<CPITelemetry>());
   options.telemetry.push_back(std::make_shared<IPCTelemetry>());
@@ -383,6 +391,27 @@ bool parseCLIOptions(QCommandLineParser &parser, QString &errorMessage,
         }
       }
     }
+  }
+
+  if (parser.isSet("memdump")) {
+    const auto memory =
+        std::find_if(options.telemetry.begin(), options.telemetry.end(),
+                     [](const auto &t) { return t->key() == "mem"; });
+    auto *report = dynamic_cast<MemoryTelemetry *>(memory->get());
+    std::set<QString> names;
+    for (const auto &spec : parser.values("memdump")) {
+      const auto parts = spec.split(':');
+      bool ok = true;
+      const unsigned words = parts.size() == 2 ? parts[1].toUInt(&ok) : 1;
+      if (parts.size() > 2 || parts[0].isEmpty() || !ok || words == 0 ||
+          words > 65536 || (parts.size() == 2 && parts[1].startsWith('-')) ||
+          !names.insert(parts[0]).second) {
+        errorMessage = "Invalid or repeated memory dump specification: " + spec;
+        return false;
+      }
+      report->addDump(parts[0], words);
+    }
+    report->enable();
   }
 
   // Enable selected telemetry options. The cache telemetry is special-cased:

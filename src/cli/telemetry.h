@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QMap>
 #include <QTextStream>
 
 #include "cachesim/cachesim.h"
@@ -7,7 +8,9 @@
 #include "processorhandler.h"
 #include "radix.h"
 
+#include <limits>
 #include <memory>
+#include <vector>
 
 namespace Ripes {
 
@@ -140,6 +143,43 @@ public:
     }
     return outStr;
   }
+};
+
+/// Read requested memory without changing the simulated memory or caches.
+class MemoryTelemetry : public Telemetry {
+public:
+  void addDump(const QString &name, unsigned words) {
+    m_dumps.emplace_back(name, words);
+  }
+  QString key() const override { return "mem"; }
+  QString description() const override { return "memory at requested symbols"; }
+  QVariant report(bool /*json*/) override {
+    QMap<QString, AInt> symbols;
+    if (const auto program = ProcessorHandler::getProgram())
+      for (const auto &[address, symbol] : program->symbols)
+        symbols[symbol.v] = address;
+    QVariantMap result;
+    for (const auto &[name, words] : m_dumps) {
+      const auto maxAddress = ProcessorHandler::currentISA()->bytes() == 4
+                                  ? uint64_t{0xffffffff}
+                                  : std::numeric_limits<uint64_t>::max();
+      if (!symbols.contains(name) ||
+          symbols[name] > maxAddress - (uint64_t{words} * 4 - 1)) {
+        result[name] = QVariant();
+        continue;
+      }
+      QVariantList values;
+      for (unsigned i = 0; i < words; ++i)
+        values.append(
+            QString::number(ProcessorHandler::getMemory().readMemConst(
+                symbols[name] + uint64_t{i} * 4, 4)));
+      result[name] = values;
+    }
+    return result;
+  }
+
+private:
+  std::vector<std::pair<QString, unsigned>> m_dumps;
 };
 
 class ExecutionTimeTelemetry : public Telemetry {
