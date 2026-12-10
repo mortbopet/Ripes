@@ -86,6 +86,12 @@ private slots:
     runTests(ProcessorID::RV64_6S_DUAL, {"M", "C"},
              {RISCV64_TEST_DIR, RISCV64_C_TEST_DIR});
   }
+  void testRV64_5MultiCycle2Memory() {
+    runTests(ProcessorID::RV64_5MC, {"M"}, {RISCV64_TEST_DIR});
+  }
+  void testRV64_5MultiCycle1Memory() {
+    runTests(ProcessorID::RV64_5MC_1M, {"M"}, {RISCV64_TEST_DIR});
+  }
 
   void testRV32_SingleCycle() {
     runTests(ProcessorID::RV32_SS, {"M", "C"},

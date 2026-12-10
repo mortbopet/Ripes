@@ -5,6 +5,7 @@
 #include <cmath>
 
 #include "processors/RISC-V/riscv.h"
+#include "processors/RISC-V/rv_mulh.h"
 
 #include "VSRTL/core/vsrtl_component.h"
 #include "VSRTL/core/vsrtl_constant.h"
@@ -38,21 +39,12 @@ public:
             signextend<32>(static_cast<int32_t>(op1.uValue()) * op2.uValue()));
       case ALUOp::MUL:
         return VT_U(op1.sValue() * op2.sValue());
-      case ALUOp::MULH: {
-        const auto result = static_cast<int64_t>(op1.sValue()) *
-                            static_cast<int64_t>(op2.sValue());
-        return VT_U(result >> 32);
-      }
-      case ALUOp::MULHU: {
-        const auto result = static_cast<uint64_t>(op1.uValue()) *
-                            static_cast<uint64_t>(op2.uValue());
-        return VT_U(result >> 32);
-      }
-      case ALUOp::MULHSU: {
-        const int64_t result = static_cast<int64_t>(op1.sValue()) *
-                               static_cast<uint64_t>(op2.uValue());
-        return VT_U(result >> 32);
-      }
+      case ALUOp::MULH:
+        return mulh<XLEN>(op1.sValue(), op2.sValue());
+      case ALUOp::MULHU:
+        return mulhu<XLEN>(op1.uValue(), op2.uValue());
+      case ALUOp::MULHSU:
+        return mulhsu<XLEN>(op1.sValue(), op2.uValue());
 
       case ALUOp::DIVW:
       case ALUOp::DIV: {
