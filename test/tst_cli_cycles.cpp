@@ -1,9 +1,9 @@
-#include <QtTest/QTest>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QProcess>
 #include <QTemporaryDir>
+#include <QtTest/QTest>
 
 class tst_CLICycles : public QObject {
   Q_OBJECT
@@ -18,9 +18,10 @@ class tst_CLICycles : public QObject {
     input.write(source);
     input.close();
     const auto output = directory.filePath("report.json");
-    QStringList arguments{"--mode", "cli", "--t", "asm", "--src", input.fileName(),
-                          "--proc", processor, "--json", "--output", output,
-                          "--timeout", "5000"};
+    QStringList arguments{
+        "--mode",         "cli",       "--t",     "asm",    "--src",
+        input.fileName(), "--proc",    processor, "--json", "--output",
+        output,           "--timeout", "5000"};
     QProcess process;
     process.start(QString::fromUtf8(RIPES_CLI_BINARY), arguments + options);
     QVERIFY(process.waitForStarted());
@@ -34,7 +35,8 @@ class tst_CLICycles : public QObject {
       // Existing CLI option errors are printed before the event loop starts.
       // Assert rejection without changing that exit-status behavior here.
       QVERIFY(!QFile::exists(output));
-      const auto diagnostics = process.readAllStandardOutput() + process.readAllStandardError();
+      const auto diagnostics =
+          process.readAllStandardOutput() + process.readAllStandardError();
       QVERIFY(diagnostics.contains("Invalid max-cycles value"));
       return;
     }
@@ -56,12 +58,14 @@ private slots:
     for (const auto &processor : {"RV32_SS", "RV32_5S", "RV32_5MC_2M",
                                   "RV32_6S_DUAL", "RV32_ISS", "RV64_SS"})
       for (const auto limit : {1, 8, 31})
-        check("loop: j loop\n", processor, {"--max-cycles", QString::number(limit)},
-              true, "max_cycles", limit);
+        check("loop: j loop\n", processor,
+              {"--max-cycles", QString::number(limit)}, true, "max_cycles",
+              limit);
   }
 
   void completionBeforeBound() {
-    check("li a7,93\necall\n", "RV32_SS", {"--max-cycles", "100"}, true, "finished");
+    check("li a7,93\necall\n", "RV32_SS", {"--max-cycles", "100"}, true,
+          "finished");
   }
 
   void otherStopIsNotCompletion() {
@@ -70,7 +74,8 @@ private slots:
   }
 
   void defaultAndZeroRemainUnbounded() {
-    for (const QStringList &options : {QStringList{}, QStringList{"--max-cycles", "0"}})
+    for (const QStringList &options :
+         {QStringList{}, QStringList{"--max-cycles", "0"}})
       check("li a7,93\necall\n", "RV32_SS", options, true);
   }
 

@@ -132,8 +132,9 @@ void addCLIOptions(QCommandLineParser &parser, Ripes::CLIModeOptions &options) {
   parser.addOption(QCommandLineOption("json", "JSON-formatted report."));
 
   parser.addOption(QCommandLineOption(
-      "max-cycles", "Stop at this simulated cycle count. Zero disables the "
-                    "limit. Unlike --timeout, this does not depend on host speed.",
+      "max-cycles",
+      "Stop at this simulated cycle count. Zero disables the "
+      "limit. Unlike --timeout, this does not depend on host speed.",
       "cycles", "0"));
   parser.addOption(QCommandLineOption("all", "Enable all report options."));
 

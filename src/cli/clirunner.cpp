@@ -332,10 +332,14 @@ int CLIRunner::postRun() {
     QJsonObject jsonOutput;
     if (m_options.maxCycles != 0) {
       const auto reason = ProcessorHandler::maxCyclesExceeded() ? "max_cycles"
-          : ProcessorHandler::getProcessor()->finished() ? "finished" : "stopped";
-      jsonOutput.insert("run", QJsonObject{
-          {"reason", reason},
-          {"cycles", ProcessorHandler::getProcessor()->getCycleCount()}});
+                          : ProcessorHandler::getProcessor()->finished()
+                              ? "finished"
+                              : "stopped";
+      jsonOutput.insert(
+          "run",
+          QJsonObject{
+              {"reason", reason},
+              {"cycles", ProcessorHandler::getProcessor()->getCycleCount()}});
     }
     for (auto &telemetry : m_options.telemetry)
       if (telemetry->isEnabled())

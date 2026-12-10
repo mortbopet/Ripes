@@ -43,18 +43,6 @@ See `./Ripes --help` for further information.
 
 ## Bounded execution
 
-`--max-cycles 1000` stops at simulated cycle 1000 even if the program has not
-finished. The limit is checked before clocking and does not depend on host
-speed. `--timeout` remains available as an elapsed-time safety limit.
-
-A cycle-limited run returns its requested telemetry and exits successfully.
-With JSON output and a nonzero limit, `run.reason` is `max_cycles` when the
-limit stops execution, `finished` when the program finishes first, or `stopped`
-when another condition stops it, such as an unsupported syscall.
-`run.cycles` records the simulated cycle count. Inspect the reason before
-treating the telemetry as a completed program's result.
-
-This bounds cycles, which can contain stalls or more than one instruction.
-Each CLI invocation starts a new simulation.
-
-
+`--max-cycles 1000` stops after 1000 simulated cycles and still reports the
+requested telemetry. Unlike `--timeout`, this does not depend on host speed.
+In JSON output, `run.reason` says whether the limit was hit (`max_cycles`).
