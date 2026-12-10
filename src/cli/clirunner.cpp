@@ -9,6 +9,7 @@
 #include "syscall/systemio.h"
 #include "telemetry.h"
 
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 
@@ -149,7 +150,7 @@ int CLIRunner::processInput() {
     QFile inputFile(m_options.src);
     if (!inputFile.open(QIODevice::ReadOnly)) {
       error("Failed to open input file");
-      return 1;
+      return fail({{"status", "input_error"}, {"kind", "source_open_failed"}});
     }
     auto res = ProcessorHandler::getAssembler()->assembleRaw(
         inputFile.readAll(), &IOManager::get().assemblerSymbols());
@@ -157,9 +158,17 @@ int CLIRunner::processInput() {
       ProcessorHandler::loadProgram(std::make_shared<Program>(res.program));
     else {
       error("Error during assembly:");
-      for (auto &err : res.errors)
+      QJsonArray errors;
+      for (const auto &err : res.errors) {
+        QJsonObject diagnostic{{"message", err.errorMessage()}};
+        diagnostic["line"] =
+            err.isKnownSourceLine()
+                ? QJsonValue(static_cast<qint64>(err.sourceLine() + 1))
+                : QJsonValue::Null;
+        errors.append(diagnostic);
         info(err.errorMessage(), true);
-      return 1;
+      }
+      return fail({{"status", "assembly_error"}, {"errors", errors}});
     }
     break;
   };
@@ -169,7 +178,9 @@ int CLIRunner::processInput() {
     QString err = loadFlatBinaryFile(p, m_options.src, 0, 0);
     if (!err.isEmpty()) {
       error(err);
-      return 1;
+      return fail({{"status", "input_error"},
+                   {"kind", "binary_load_failed"},
+                   {"message", err}});
     }
     ProcessorHandler::loadProgram(std::make_shared<Program>(p));
     break;
@@ -183,17 +194,19 @@ int CLIRunner::processInput() {
     QFile file(m_options.src);
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
       error("Could not open file " + file.fileName());
-      return 1;
+      return fail({{"status", "input_error"}, {"kind", "source_open_failed"}});
     }
     auto info = LoadDialog::validateELFFile(
         file); // Checking the validity of the ELF file.
     if (!info.valid) {
       error(info.errorMessage);
-      return 1;
+      return fail({{"status", "input_error"},
+                   {"kind", "invalid_elf"},
+                   {"message", info.errorMessage}});
     }
     if (!loadElfFile(p, file)) {
       error("Error while loading ELF file: '" + m_options.src + "'");
-      return 1;
+      return fail({{"status", "input_error"}, {"kind", "elf_load_failed"}});
     }
     ProcessorHandler::loadProgram(std::make_shared<Program>(p));
     break;
@@ -206,26 +219,33 @@ int CLIRunner::processInput() {
     info("Loading C file '" + m_options.src + "'");
     if (!CCManager::get().hasValidCC()) {
       error("No C compiler set.");
-      return 1;
+      return fail(
+          {{"status", "input_error"}, {"kind", "compiler_unavailable"}});
     }
     QFile file(m_options.src);
     if (!file.open(QIODevice::ReadOnly)) {
       error("Could not open file " + file.fileName());
-      return 1;
+      return fail({{"status", "input_error"}, {"kind", "source_open_failed"}});
     }
     QString fileContent = file.readAll();
     file.close();
     auto res = CCManager::get().compileRaw(fileContent, QString(),
                                            /* showProgressdiag = */ false);
+    int result = 0;
     if (res.success) {
       m_options.src = res.outFile;
       m_options.srcType = SourceType::ExternalELF;
-      processInput();
-    } else if (!res.aborted) {
-      error("Compilation failed. Error output was: " + CCManager::getError());
+      result = processInput();
+    } else {
+      const auto message =
+          res.aborted ? QString("Compilation aborted") : CCManager::getError();
+      error(message);
+      result = fail({{"status", "compile_error"},
+                     {"message", message},
+                     {"aborted", res.aborted}});
     }
     res.clean();
-    break;
+    return result;
   }
   default:
     assert(false &&
@@ -295,7 +315,7 @@ int CLIRunner::runModel() {
     ProcessorHandler::stopRun();
     error("Simulation did not finish within the specified timeout (" +
           QString::number(m_options.timeout) + " ms)");
-    return 1;
+    return fail({{"status", "timeout"}, {"timeout_ms", m_options.timeout}});
   }
 
   return 0;
@@ -329,6 +349,7 @@ int CLIRunner::postRun() {
   if (m_options.jsonOutput) {
     // Telemetry output
     QJsonObject jsonOutput;
+    jsonOutput.insert("status", "ok");
     for (auto &telemetry : m_options.telemetry)
       if (telemetry->isEnabled())
         jsonOutput.insert(
@@ -352,8 +373,25 @@ int CLIRunner::postRun() {
   return 0;
 }
 
+int CLIRunner::fail(QJsonObject result) {
+  if (!m_options.jsonOutput)
+    return 1;
+  const auto json = QJsonDocument(result).toJson(QJsonDocument::Indented);
+  if (m_options.outputFile.isEmpty()) {
+    std::cout << json.toStdString() << std::flush;
+  } else {
+    QFile file(m_options.outputFile);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+      error("Failed to open output file");
+      return 1;
+    }
+    file.write(json);
+  }
+  return 1;
+}
+
 /**
- * Outputs an informational message to the standard output.
+ * Outputs an informational message, using stderr for JSON-mode diagnostics.
  * For formatting purposes the message can include a header or a specified
  * prefix.
  *
@@ -380,12 +418,13 @@ void CLIRunner::info(QString msg, bool alwaysPrint, bool header,
     } else
       msg.prepend(prefix + ": ");
     // Flush explicitly; CLI progress/error output must not sit in the buffer.
-    std::cout << msg.toStdString() << '\n' << std::flush;
+    auto &stream = m_options.jsonOutput ? std::cerr : std::cout;
+    stream << msg.toStdString() << '\n' << std::flush;
   }
 }
 
 /**
- * Prints an error message to stdout with an "ERROR" prefix.
+ * Prints an error message with an "ERROR" prefix.
  *
  * @param msg The error message to print.
  */

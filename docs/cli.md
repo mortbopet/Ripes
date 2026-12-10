@@ -40,4 +40,8 @@ See `./Ripes --help` for further information.
 |  --runinfo           |  Report simulation information in output (processor configuration, input file, ...) |
 |   --reginit <[rid:v]>|     Comma-separated list of register initialization values. The register value may be specified in signed, hex, or boolean notation. Format: `<register idx>=<value>,<register idx>=<value>` |
 
+## JSON outcomes
 
+With `--json`, failed runs also write a report and exit with code 1. Its
+`status` is `ok`, `input_error`, `assembly_error`, `compile_error` or `timeout`.
+Assembly errors list their source line.
