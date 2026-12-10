@@ -1,14 +1,11 @@
 #pragma once
 
-#ifdef _MSC_VER
-#include <intrin.h>
-#endif
-
 #include <cassert>
 #include <climits>
 #include <cmath>
 
 #include "processors/RISC-V/riscv.h"
+#include "processors/RISC-V/rv_mulh.h"
 
 #include "VSRTL/core/vsrtl_component.h"
 #include "VSRTL/core/vsrtl_constant.h"
@@ -42,69 +39,12 @@ public:
             signextend<32>(static_cast<int32_t>(op1.uValue()) * op2.uValue()));
       case ALUOp::MUL:
         return VT_U(op1.sValue() * op2.sValue());
-      case ALUOp::MULH: {
-        if constexpr (XLEN == 32) {
-          const auto result = static_cast<int64_t>(op1.sValue()) *
-                              static_cast<int64_t>(op2.sValue());
-          return VT_U(result >> 32);
-        } else {
-#ifdef _MSC_VER
-          // Windows (MSVC) implementation
-          int64_t high;
-          _mul128(op1.sValue(), op2.sValue(), &high);
-          return VT_U(high);
-#else
-          // Linux/macOS (GCC/Clang) implementation
-          const __int128_t result = static_cast<__int128_t>(op1.sValue()) *
-                                    static_cast<__int128_t>(op2.sValue());
-          return VT_U(result >> 64);
-#endif
-        }
-      }
-      case ALUOp::MULHU: {
-        if constexpr (XLEN == 32) {
-          const uint64_t result = static_cast<uint64_t>(op1.uValue()) *
-                                  static_cast<uint64_t>(op2.uValue());
-          return VT_U(result >> 32);
-        } else {
-#ifdef _MSC_VER
-          // Windows (MSVC) implementation
-          unsigned __int64 high;
-          _umul128(op1.uValue(), op2.uValue(), &high);
-          return VT_U(high);
-#else
-          // Linux/macOS (GCC/Clang) implementation
-          const unsigned __int128 result =
-              static_cast<unsigned __int128>(op1.uValue()) *
-              static_cast<unsigned __int128>(op2.uValue());
-          return VT_U(result >> 64);
-#endif
-        }
-      }
-      case ALUOp::MULHSU: {
-        if constexpr (XLEN == 32) {
-          const int64_t result = static_cast<int64_t>(op1.sValue()) *
-                                 static_cast<uint64_t>(op2.uValue());
-          return VT_U(result >> 32);
-        } else {
-#ifdef _MSC_VER
-          // Windows (MSVC) implementation for Mixed Signed * Unsigned
-          unsigned __int64 high;
-          _umul128(static_cast<uint64_t>(op1.sValue()), op2.uValue(), &high);
-          if (op1.sValue() < 0) {
-            high -= op2.uValue();
-          }
-          return VT_U(high);
-#else
-          // Linux/macOS (GCC/Clang) implementation
-          const __int128_t result =
-              static_cast<__int128_t>(op1.sValue()) *
-              static_cast<__int128_t>(
-                  static_cast<unsigned __int128>(op2.uValue()));
-          return VT_U(result >> 64);
-#endif
-        }
-      }
+      case ALUOp::MULH:
+        return mulh<XLEN>(op1.sValue(), op2.sValue());
+      case ALUOp::MULHU:
+        return mulhu<XLEN>(op1.uValue(), op2.uValue());
+      case ALUOp::MULHSU:
+        return mulhsu<XLEN>(op1.sValue(), op2.uValue());
 
       case ALUOp::DIVW:
       case ALUOp::DIV: {
