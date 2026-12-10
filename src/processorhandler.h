@@ -213,6 +213,11 @@ public:
    */
   static void run() { get()->_run(); }
 
+  /// Absolute simulated-cycle limit for run(); zero disables the limit.
+  /// Configure only while stopped. Single-stepping remains unrestricted.
+  static void setMaxCycles(uint64_t cycles) { get()->m_maxCycles = cycles; }
+  static bool maxCyclesExceeded() { return get()->m_maxCyclesExceeded; }
+
   static void clock() { get()->_clock(); }
 
   /**
@@ -373,6 +378,8 @@ private:
 
   QFutureWatcher<void> m_runWatcher;
   bool m_stopRunningFlag = false;
+  uint64_t m_maxCycles = 0;
+  bool m_maxCyclesExceeded = false;
 
   // Fast, thread-safe indicator that the processor is currently in a Run (as
   // opposed to single-stepping). Checked on the per-cycle clocked-signal hot

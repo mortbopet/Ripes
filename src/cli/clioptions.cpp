@@ -131,6 +131,11 @@ void addCLIOptions(QCommandLineParser &parser, Ripes::CLIModeOptions &options) {
       "path"));
   parser.addOption(QCommandLineOption("json", "JSON-formatted report."));
 
+  parser.addOption(QCommandLineOption(
+      "max-cycles",
+      "Stop at this simulated cycle count. Zero disables the "
+      "limit. Unlike --timeout, this does not depend on host speed.",
+      "cycles", "0"));
   parser.addOption(QCommandLineOption("all", "Enable all report options."));
 
   // telemetry reporting
@@ -246,6 +251,13 @@ bool parseCLIOptions(QCommandLineParser &parser, QString &errorMessage,
   }
 
   options.outputFile = parser.value("output");
+  bool maxCyclesOk = false;
+  const auto maxCycles = parser.value("max-cycles");
+  options.maxCycles = maxCycles.toULongLong(&maxCyclesOk);
+  if (!maxCyclesOk || maxCycles.startsWith('-')) {
+    errorMessage = "Invalid max-cycles value specified (--max-cycles).";
+    return false;
+  }
 
   // Configure L1 cache simulation from either a named preset or a JSON spec.
   if (parser.isSet("cache-preset") && parser.isSet("cache-config")) {

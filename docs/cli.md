@@ -27,6 +27,7 @@ See `./Ripes --help` for further information.
 |  --proc <proc>       |  Processor model (see `./Ripes --help` for options). |
 |  --isaexts <isaexts> |  ISA extensions to enable (comma separated). |
 |  --timeout <timeout> |  Simulation timeout in milliseconds. If simulation does not finish within the specified time, it will be aborted. |
+|  --max-cycles <cycles> | Stop at an absolute simulated cycle count. Zero, the default, disables the limit. |
 |  -v                  |  Verbose output and runtime status information. |
 |  --output <output>   |  Report output file. If not set, report is printed to stdout. |
 |  --json              |  JSON-formatted report. |
@@ -40,4 +41,8 @@ See `./Ripes --help` for further information.
 |  --runinfo           |  Report simulation information in output (processor configuration, input file, ...) |
 |   --reginit <[rid:v]>|     Comma-separated list of register initialization values. The register value may be specified in signed, hex, or boolean notation. Format: `<register idx>=<value>,<register idx>=<value>` |
 
+## Bounded execution
 
+`--max-cycles 1000` stops after 1000 simulated cycles and still reports the
+requested telemetry. Unlike `--timeout`, this does not depend on host speed.
+In JSON output, `run.reason` says whether the limit was hit (`max_cycles`).

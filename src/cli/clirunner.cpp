@@ -274,6 +274,7 @@ int CLIRunner::runModel() {
     infoTimer.start(1000);
 
   // Start simulation
+  ProcessorHandler::setMaxCycles(m_options.maxCycles);
   ProcessorHandler::run();
   if (m_options.timeout != 0)
     timeoutTimer.start(m_options.timeout);
@@ -329,6 +330,17 @@ int CLIRunner::postRun() {
   if (m_options.jsonOutput) {
     // Telemetry output
     QJsonObject jsonOutput;
+    if (m_options.maxCycles != 0) {
+      const auto reason = ProcessorHandler::maxCyclesExceeded() ? "max_cycles"
+                          : ProcessorHandler::getProcessor()->finished()
+                              ? "finished"
+                              : "stopped";
+      jsonOutput.insert(
+          "run",
+          QJsonObject{
+              {"reason", reason},
+              {"cycles", ProcessorHandler::getProcessor()->getCycleCount()}});
+    }
     for (auto &telemetry : m_options.telemetry)
       if (telemetry->isEnabled())
         jsonOutput.insert(
@@ -337,6 +349,8 @@ int CLIRunner::postRun() {
     *stream << QJsonDocument(jsonOutput).toJson(QJsonDocument::Indented);
   } else {
     // Telemetry output
+    if (ProcessorHandler::maxCyclesExceeded())
+      *stream << "Simulation stopped at the configured cycle limit.\n";
     for (auto &telemetry : m_options.telemetry)
       if (telemetry->isEnabled()) {
         *stream << "===== " << telemetry->description() << "\n";
