@@ -38,7 +38,7 @@ QString IOLedMatrix::description() const {
           "B stored in the least significant "
           "byte.";
   desc << "The byte offset of the LED at coordinates (x, y) is:";
-  desc << "    offset = (y + x*N_LEDS_ROW) * 4";
+  desc << "    offset = (y*WIDTH + x) * 4";
 
   return desc.join('\n');
 }
