@@ -167,6 +167,13 @@ public:
   void setReplacementPolicy(ReplPolicy policy);
 
   void access(AInt address, MemoryAccess::Type type) override;
+  /**
+   * @brief access
+   * Performs a cache access of @p bytes bytes starting at @p address. If an
+   * unaligned access spans two cache lines, both lines are accessed, as two
+   * separate cache transactions within the same cycle.
+   */
+  void access(AInt address, unsigned bytes, MemoryAccess::Type type);
   void undo();
   void reset() override;
 
@@ -243,6 +250,9 @@ private:
   struct CacheTrace {
     CacheTransaction transaction;
     CacheWay oldWay;
+    // Cycle in which the access occurred. A single cycle may contain more than
+    // one access (an unaligned access which spans two cache lines).
+    long long cycle = -1;
   };
 
   std::pair<unsigned, CacheSim::CacheWay *>
@@ -330,14 +340,15 @@ private:
   bool m_isResetting = false;
 
   /**
-   * @brief m_pendingWrite / m_pendingWriteCycle
+   * @brief m_pendingWrites / m_pendingWriteCycle
    * The cache graphic reads block values from memory when it is notified of an
    * access. For a write, the access is reported in the cycle where the store
    * is in the memory stage, but memory is only updated at the following clock
-   * edge. We therefore remember the last write and refresh its way once the
-   * processor has been clocked past the cycle of the write.
+   * edge. We therefore remember the writes of the last write cycle (two, if an
+   * unaligned store spans two cache lines) and refresh their ways once the
+   * processor has been clocked past that cycle.
    */
-  CacheTransaction m_pendingWrite;
+  std::vector<CacheTransaction> m_pendingWrites;
   long long m_pendingWriteCycle = -1;
 
   CacheTrace popTrace();
