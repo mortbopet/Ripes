@@ -52,7 +52,7 @@ CacheSim::CacheSim(QObject *parent) : CacheInterface(parent) {
   // past that cycle, refresh the written way so that the graphical view shows
   // the stored value.
   connect(ProcessorHandler::get(), &ProcessorHandler::processorClockedNonRun,
-          this, [this] { refreshCommittedWrite(); });
+          this, [this] { refreshCommittedWrites(); });
 
   updateConfiguration();
 }
@@ -314,8 +314,22 @@ void CacheSim::popAccessTrace() {
   emit hitrateChanged();
 }
 
+void CacheSim::access(AInt address, unsigned bytes, MemoryAccess::Type type) {
+  access(address, type);
+
+  // An unaligned access may span two cache lines. In that case, the line
+  // holding the last byte of the access is accessed as well.
+  if (bytes > 1) {
+    const AInt lastByte = address + bytes - 1;
+    const unsigned lineOffsetBits = m_byteOffset + getBlockBits();
+    if ((address >> lineOffsetBits) != (lastByte >> lineOffsetBits)) {
+      access(lastByte, type);
+    }
+  }
+}
+
 void CacheSim::access(AInt address, MemoryAccess::Type type) {
-  address = address & ~0b11; // Disregard unaligned accesses
+  address = address & ~0b11; // Accesses are tracked at word granularity
   CacheTrace trace;
   CacheWay oldWay;
   CacheTransaction transaction;
@@ -376,6 +390,7 @@ void CacheSim::access(AInt address, MemoryAccess::Type type) {
   // We record the transaction as well as a possible eviction
   trace.oldWay = oldWay;
   trace.transaction = transaction;
+  trace.cycle = ProcessorHandler::getProcessor()->getCycleCount();
   pushTrace(trace);
   pushAccessTrace(transaction);
 
@@ -404,22 +419,29 @@ void CacheSim::access(AInt address, MemoryAccess::Type type) {
     // must be refreshed before it is replaced by a write of this cycle (e.g.
     // two stores in consecutive cycles), since processorClockedNonRun is only
     // handled after the accesses of this cycle.
-    refreshCommittedWrite();
+    refreshCommittedWrites();
     if (type == MemoryAccess::Write) {
-      m_pendingWrite = transaction;
-      m_pendingWriteCycle = ProcessorHandler::getProcessor()->getCycleCount();
+      const long long cycle = ProcessorHandler::getProcessor()->getCycleCount();
+      if (cycle != m_pendingWriteCycle) {
+        m_pendingWrites.clear();
+        m_pendingWriteCycle = cycle;
+      }
+      m_pendingWrites.push_back(transaction);
     }
     emit dataChanged(transaction);
   }
 }
 
-void CacheSim::refreshCommittedWrite() {
+void CacheSim::refreshCommittedWrites() {
   if (m_pendingWriteCycle < 0)
     return;
   if (ProcessorHandler::getProcessor()->getCycleCount() <= m_pendingWriteCycle)
     return;
   m_pendingWriteCycle = -1;
-  emit wayInvalidated(m_pendingWrite.index.line, m_pendingWrite.index.way);
+  for (const auto &write : m_pendingWrites) {
+    emit wayInvalidated(write.index.line, write.index.way);
+  }
+  m_pendingWrites.clear();
 }
 
 void CacheSim::undo() {
@@ -427,7 +449,13 @@ void CacheSim::undo() {
     return;
 
   const auto trace = popTrace();
-  popAccessTrace();
+  // The access trace holds a single entry per cycle. Only remove it once the
+  // last access of that cycle has been undone.
+  const bool moreAccessesInCycle =
+      !m_traceStack.empty() && m_traceStack.front().cycle == trace.cycle;
+  if (!moreAccessesInCycle) {
+    popAccessTrace();
+  }
 
   const auto &oldWay = trace.oldWay;
   const unsigned &lineIdx = trace.transaction.index.line;
@@ -526,9 +554,15 @@ void CacheSim::reverse() {
     return;
   }
 
-  // It is now safe to undo the cycle at the top of our access stack(s).
+  // It is now safe to undo the cycle at the top of our access stack(s). A
+  // cycle may contain more than one access, if an unaligned access spanned two
+  // cache lines.
   m_pendingWriteCycle = -1;
-  undo();
+  m_pendingWrites.clear();
+  do {
+    undo();
+  } while (!m_traceStack.empty() &&
+           m_traceStack.front().cycle == static_cast<long long>(cycleToUndo));
 
   CacheInterface::reverse();
 }
@@ -551,6 +585,7 @@ void CacheSim::reset() {
   m_isResetting = true;
 
   m_pendingWriteCycle = -1;
+  m_pendingWrites.clear();
   m_cacheLines.clear();
   m_accessTrace.clear();
   m_traceStack.clear();
