@@ -62,10 +62,12 @@ void L1CacheShim::processorWasClocked() {
     // if so, the access type.
     switch (dataAccess.type) {
     case MemoryAccess::Write:
-      m_nextLevelCache->access(dataAccess.address, MemoryAccess::Write);
+      m_nextLevelCache->access(dataAccess.address, dataAccess.bytes,
+                               MemoryAccess::Write);
       break;
     case MemoryAccess::Read:
-      m_nextLevelCache->access(dataAccess.address, MemoryAccess::Read);
+      m_nextLevelCache->access(dataAccess.address, dataAccess.bytes,
+                               MemoryAccess::Read);
       break;
     case MemoryAccess::None:
     default:

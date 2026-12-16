@@ -47,6 +47,24 @@ CacheSim::CacheSim(QObject *parent) : CacheInterface(parent) {
             emit cacheInvalidated();
           });
 
+  // A write is committed to memory at the clock edge following the cycle in
+  // which the cache access was registered. Once the processor has advanced
+  // past that cycle, refresh the written way so that the graphical view shows
+  // the stored value.
+  connect(ProcessorHandler::get(), &ProcessorHandler::processorClockedNonRun,
+          this, [this] {
+            if (m_pendingWriteCycle < 0)
+              return;
+            if (ProcessorHandler::getProcessor()->getCycleCount() <=
+                m_pendingWriteCycle)
+              return;
+            m_pendingWriteCycle = -1;
+            for (const auto &write : m_pendingWrites) {
+              emit wayInvalidated(write.index.line, write.index.way);
+            }
+            m_pendingWrites.clear();
+          });
+
   updateConfiguration();
 }
 
@@ -307,8 +325,22 @@ void CacheSim::popAccessTrace() {
   emit hitrateChanged();
 }
 
+void CacheSim::access(AInt address, unsigned bytes, MemoryAccess::Type type) {
+  access(address, type);
+
+  // An unaligned access may span two cache lines. In that case, the line
+  // holding the last byte of the access is accessed as well.
+  if (bytes > 1) {
+    const AInt lastByte = address + bytes - 1;
+    const unsigned lineOffsetBits = m_byteOffset + getBlockBits();
+    if ((address >> lineOffsetBits) != (lastByte >> lineOffsetBits)) {
+      access(lastByte, type);
+    }
+  }
+}
+
 void CacheSim::access(AInt address, MemoryAccess::Type type) {
-  address = address & ~0b11; // Disregard unaligned accesses
+  address = address & ~0b11; // Accesses are tracked at word granularity
   CacheTrace trace;
   CacheWay oldWay;
   CacheTransaction transaction;
@@ -369,6 +401,7 @@ void CacheSim::access(AInt address, MemoryAccess::Type type) {
   // We record the transaction as well as a possible eviction
   trace.oldWay = oldWay;
   trace.transaction = transaction;
+  trace.cycle = ProcessorHandler::getProcessor()->getCycleCount();
   pushTrace(trace);
   pushAccessTrace(transaction);
 
@@ -393,6 +426,14 @@ void CacheSim::access(AInt address, MemoryAccess::Type type) {
   }
 
   if (!ProcessorHandler::isRunning()) {
+    if (type == MemoryAccess::Write) {
+      const long long cycle = ProcessorHandler::getProcessor()->getCycleCount();
+      if (cycle != m_pendingWriteCycle) {
+        m_pendingWrites.clear();
+        m_pendingWriteCycle = cycle;
+      }
+      m_pendingWrites.push_back(transaction);
+    }
     emit dataChanged(transaction);
   }
 }
@@ -402,7 +443,13 @@ void CacheSim::undo() {
     return;
 
   const auto trace = popTrace();
-  popAccessTrace();
+  // The access trace holds a single entry per cycle. Only remove it once the
+  // last access of that cycle has been undone.
+  const bool moreAccessesInCycle =
+      !m_traceStack.empty() && m_traceStack.front().cycle == trace.cycle;
+  if (!moreAccessesInCycle) {
+    popAccessTrace();
+  }
 
   const auto &oldWay = trace.oldWay;
   const unsigned &lineIdx = trace.transaction.index.line;
@@ -501,8 +548,15 @@ void CacheSim::reverse() {
     return;
   }
 
-  // It is now safe to undo the cycle at the top of our access stack(s).
-  undo();
+  // It is now safe to undo the cycle at the top of our access stack(s). A
+  // cycle may contain more than one access, if an unaligned access spanned two
+  // cache lines.
+  m_pendingWriteCycle = -1;
+  m_pendingWrites.clear();
+  do {
+    undo();
+  } while (!m_traceStack.empty() &&
+           m_traceStack.front().cycle == static_cast<long long>(cycleToUndo));
 
   CacheInterface::reverse();
 }
@@ -524,6 +578,8 @@ void CacheSim::reset() {
 
   m_isResetting = true;
 
+  m_pendingWriteCycle = -1;
+  m_pendingWrites.clear();
   m_cacheLines.clear();
   m_accessTrace.clear();
   m_traceStack.clear();
