@@ -47,6 +47,22 @@ CacheSim::CacheSim(QObject *parent) : CacheInterface(parent) {
             emit cacheInvalidated();
           });
 
+  // A write is committed to memory at the clock edge following the cycle in
+  // which the cache access was registered. Once the processor has advanced
+  // past that cycle, refresh the written way so that the graphical view shows
+  // the stored value.
+  connect(ProcessorHandler::get(), &ProcessorHandler::processorClockedNonRun,
+          this, [this] {
+            if (m_pendingWriteCycle < 0)
+              return;
+            if (ProcessorHandler::getProcessor()->getCycleCount() <=
+                m_pendingWriteCycle)
+              return;
+            m_pendingWriteCycle = -1;
+            emit wayInvalidated(m_pendingWrite.index.line,
+                                m_pendingWrite.index.way);
+          });
+
   updateConfiguration();
 }
 
@@ -393,6 +409,10 @@ void CacheSim::access(AInt address, MemoryAccess::Type type) {
   }
 
   if (!ProcessorHandler::isRunning()) {
+    if (type == MemoryAccess::Write) {
+      m_pendingWrite = transaction;
+      m_pendingWriteCycle = ProcessorHandler::getProcessor()->getCycleCount();
+    }
     emit dataChanged(transaction);
   }
 }
@@ -502,6 +522,7 @@ void CacheSim::reverse() {
   }
 
   // It is now safe to undo the cycle at the top of our access stack(s).
+  m_pendingWriteCycle = -1;
   undo();
 
   CacheInterface::reverse();
@@ -524,6 +545,7 @@ void CacheSim::reset() {
 
   m_isResetting = true;
 
+  m_pendingWriteCycle = -1;
   m_cacheLines.clear();
   m_accessTrace.clear();
   m_traceStack.clear();
