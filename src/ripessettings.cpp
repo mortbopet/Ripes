@@ -1,6 +1,7 @@
 #include "ripessettings.h"
 #include "assembler/program.h"
 #include "cachesim/cachesim.h"
+#include "wasmSupport.h"
 
 #include <QCoreApplication>
 #include <QEvent>
@@ -133,7 +134,16 @@ void applyColorScheme() {
     hints->setColorScheme(Qt::ColorScheme::Dark);
     break;
   case ColorScheme::System:
+#ifdef __EMSCRIPTEN__
+    // Qt's WebAssembly platform theme implements unsetColorScheme() by storing
+    // Qt::ColorScheme::Unknown instead of re-reading the browser's
+    // prefers-color-scheme media query, which leaves the palette light even on
+    // a dark system. Resolve the system preference explicitly instead.
+    hints->setColorScheme(browserPrefersDark() ? Qt::ColorScheme::Dark
+                                               : Qt::ColorScheme::Light);
+#else
     hints->unsetColorScheme();
+#endif
     break;
   }
 }
