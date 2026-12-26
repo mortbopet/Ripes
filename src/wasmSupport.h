@@ -28,6 +28,22 @@ inline void disableIfWasm(const TList &widgets) {
     disableIfWasm(widget);
 }
 
+// Returns whether the browser (and therefore the OS) currently prefers a dark
+// color scheme.
+#ifdef __EMSCRIPTEN__
+inline bool browserPrefersDark() {
+  using emscripten::val;
+  const val window = val::global("window");
+  if (window.isUndefined())
+    return false;
+  const val media =
+      window.call<val>("matchMedia", std::string("(prefers-color-scheme: dark)"));
+  return media["matches"].as<bool>();
+}
+#else
+inline bool browserPrefersDark() { return false; }
+#endif
+
 // The browser sandbox does not allow writing to the user's file system. If we
 // are running in a wasm environment, offer 'data' as a browser download named
 // after the file name of 'path'.
