@@ -329,6 +329,24 @@ private:
    */
   bool m_isResetting = false;
 
+  /**
+   * @brief m_pendingWrite / m_pendingWriteCycle
+   * The cache graphic reads block values from memory when it is notified of an
+   * access. For a write, the access is reported in the cycle where the store
+   * is in the memory stage, but memory is only updated at the following clock
+   * edge. We therefore remember the last write and refresh its way once the
+   * processor has been clocked past the cycle of the write.
+   */
+  CacheTransaction m_pendingWrite;
+  long long m_pendingWriteCycle = -1;
+
+  /**
+   * @brief refreshCommittedWrite
+   * Emits wayInvalidated() for the pending write if the processor has been
+   * clocked past the cycle of that write, i.e. the write is in memory.
+   */
+  void refreshCommittedWrite();
+
   CacheTrace popTrace();
   void pushTrace(const CacheTrace &trace);
 };
