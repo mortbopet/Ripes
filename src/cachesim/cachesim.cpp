@@ -52,16 +52,7 @@ CacheSim::CacheSim(QObject *parent) : CacheInterface(parent) {
   // past that cycle, refresh the written way so that the graphical view shows
   // the stored value.
   connect(ProcessorHandler::get(), &ProcessorHandler::processorClockedNonRun,
-          this, [this] {
-            if (m_pendingWriteCycle < 0)
-              return;
-            if (ProcessorHandler::getProcessor()->getCycleCount() <=
-                m_pendingWriteCycle)
-              return;
-            m_pendingWriteCycle = -1;
-            emit wayInvalidated(m_pendingWrite.index.line,
-                                m_pendingWrite.index.way);
-          });
+          this, [this] { refreshCommittedWrite(); });
 
   updateConfiguration();
 }
@@ -409,12 +400,26 @@ void CacheSim::access(AInt address, MemoryAccess::Type type) {
   }
 
   if (!ProcessorHandler::isRunning()) {
+    // A write from an earlier cycle has been committed to memory by now. It
+    // must be refreshed before it is replaced by a write of this cycle (e.g.
+    // two stores in consecutive cycles), since processorClockedNonRun is only
+    // handled after the accesses of this cycle.
+    refreshCommittedWrite();
     if (type == MemoryAccess::Write) {
       m_pendingWrite = transaction;
       m_pendingWriteCycle = ProcessorHandler::getProcessor()->getCycleCount();
     }
     emit dataChanged(transaction);
   }
+}
+
+void CacheSim::refreshCommittedWrite() {
+  if (m_pendingWriteCycle < 0)
+    return;
+  if (ProcessorHandler::getProcessor()->getCycleCount() <= m_pendingWriteCycle)
+    return;
+  m_pendingWriteCycle = -1;
+  emit wayInvalidated(m_pendingWrite.index.line, m_pendingWrite.index.way);
 }
 
 void CacheSim::undo() {

@@ -340,6 +340,13 @@ private:
   CacheTransaction m_pendingWrite;
   long long m_pendingWriteCycle = -1;
 
+  /**
+   * @brief refreshCommittedWrite
+   * Emits wayInvalidated() for the pending write if the processor has been
+   * clocked past the cycle of that write, i.e. the write is in memory.
+   */
+  void refreshCommittedWrite();
+
   CacheTrace popTrace();
   void pushTrace(const CacheTrace &trace);
 };
