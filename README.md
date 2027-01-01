@@ -39,6 +39,8 @@ The AppImage for Linux should be compatible with most Linux distributions.
 ### Windows
 For Windows, the C++ runtime library must be available (if not, a msvcp140.dll error will be produced). You most likely already have this installed, but if this is not the case, you download it [here](https://www.microsoft.com/en-us/download/details.aspx?id=48145).
 
+For Windows PCs with an Arm processor, use the `win-arm64` file and the [Arm64 version](https://aka.ms/vc14/vc_redist.arm64.exe) of the C++ runtime library.
+
 ## Building
 Initially, the following dependencies must be made available:
 - A recent (>=6.5.0) version of [Qt](https://www.qt.io/download) + Qt Charts (**not** bundled with Qt by default, but can be selected during Qt installation)

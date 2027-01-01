@@ -45,9 +45,7 @@ public:
         } else {
 #ifdef _MSC_VER
           // Windows (MSVC) implementation
-          int64_t high;
-          _mul128(op1.sValue(), op2.sValue(), &high);
-          return VT_U(high);
+          return VT_U(__mulh(op1.sValue(), op2.sValue()));
 #else
           // Linux/macOS (GCC/Clang) implementation
           const __int128_t result = static_cast<__int128_t>(op1.sValue()) *
@@ -64,9 +62,7 @@ public:
         } else {
 #ifdef _MSC_VER
           // Windows (MSVC) implementation
-          unsigned __int64 high;
-          _umul128(op1.uValue(), op2.uValue(), &high);
-          return VT_U(high);
+          return VT_U(__umulh(op1.uValue(), op2.uValue()));
 #else
           // Linux/macOS (GCC/Clang) implementation
           const unsigned __int128 result =
@@ -84,8 +80,8 @@ public:
         } else {
 #ifdef _MSC_VER
           // Windows (MSVC) implementation for Mixed Signed * Unsigned
-          unsigned __int64 high;
-          _umul128(static_cast<uint64_t>(op1.sValue()), op2.uValue(), &high);
+          uint64_t high =
+              __umulh(static_cast<uint64_t>(op1.sValue()), op2.uValue());
           if (op1.sValue() < 0) {
             high -= op2.uValue();
           }
